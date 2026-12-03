@@ -35,6 +35,7 @@ export const actions: Actions = {
 		const name = (formData.get('name') as string)?.trim();
 		const gitUrl = (formData.get('gitUrl') as string)?.trim();
 		const rawSlug = (formData.get('slug') as string)?.trim();
+		const autoDeploy = formData.get('autoDeploy') === 'on';
 
 		if (!name) return fail(400, { error: 'Website name is required' });
 		if (!gitUrl) return fail(400, { error: 'Git repository URL is required' });
@@ -48,6 +49,10 @@ export const actions: Actions = {
 
 		try {
 			const website = await createWebsite(name, slug, gitUrl, locals.user.id);
+			if (autoDeploy) {
+				const { setAutoDeploy } = await import('$lib/server/services/website.service');
+				await setAutoDeploy(website.id, true);
+			}
 			await logAudit(locals.user.id, AuditAction.WEBSITE_CREATED, `Created "${name}" (${slug})`);
 
 			const deployer = new Deployer();

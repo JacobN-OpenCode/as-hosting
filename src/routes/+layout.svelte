@@ -20,6 +20,10 @@
 			links.push({ href: '/settings/people', label: 'People' });
 		}
 
+		if (data.permissions?.includes('AUTO_COMMITS')) {
+			links.push({ href: '/auto-commits', label: 'Auto-Commits' });
+		}
+
 		links.push({ href: '/settings', label: 'Settings' });
 
 		return links;

@@ -44,6 +44,8 @@ export const websites = pgTable('websites', {
 	slug: varchar('slug', { length: 255 }).notNull().unique(),
 	gitUrl: text('git_url').notNull(),
 	status: websiteStatusEnum('status').notNull().default('BUILDING'),
+	/** Redeploy automatically whenever Auto-Commit pushes to gitUrl. */
+	autoDeploy: boolean('auto_deploy').notNull().default(false),
 	storageBytes: integer('storage_bytes').notNull().default(0),
 	createdBy: uuid('created_by')
 		.notNull()
@@ -65,6 +67,33 @@ export const deployments = pgTable('deployments', {
 	errorMessage: text('error_message'),
 	createdAt: timestamp('created_at').notNull().defaultNow()
 });
+
+/**
+ * Events pushed by the Auto-Commit service (AS Hack Club's OneDrive ->
+ * GitHub committer). `kind` is 'commit' for real commits and 'tracked' when
+ * a folder is first connected to a repo, so we know which repos Auto-Commit
+ * owns even before the first commit lands. The GET/POST API on
+ * /api/auto-commit is authenticated with AUTO_COMMIT_API_KEY from .env and
+ * is also how the future as-updates software reads every auto-commit.
+ */
+export const autoCommits = pgTable(
+	'auto_commits',
+	{
+		id: bigserial('id', { mode: 'number' }).primaryKey(),
+		repo: varchar('repo', { length: 255 }).notNull(),
+		kind: varchar('kind', { length: 20 }).notNull().default('commit'),
+		sha: varchar('sha', { length: 64 }),
+		title: text('title'),
+		body: text('body'),
+		person: varchar('person', { length: 255 }),
+		folder: varchar('folder', { length: 255 }),
+		files: text('files'),
+		committedAt: timestamp('committed_at', { withTimezone: true }),
+		websiteId: uuid('website_id').references(() => websites.id, { onDelete: 'set null' }),
+		receivedAt: timestamp('received_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(table) => [index('auto_commits_repo_idx').on(table.repo)]
+);
 
 export const auditLogs = pgTable('audit_logs', {
 	id: uuid('id').primaryKey().defaultRandom(),

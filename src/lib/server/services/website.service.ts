@@ -62,6 +62,13 @@ export async function updateWebsiteStorage(id: string, bytes: number) {
 		.where(eq(websites.id, id));
 }
 
+export async function setAutoDeploy(id: string, on: boolean) {
+	await db
+		.update(websites)
+		.set({ autoDeploy: on, updatedAt: new Date() })
+		.where(eq(websites.id, id));
+}
+
 export async function archiveWebsite(id: string) {
 	await db
 		.update(websites)

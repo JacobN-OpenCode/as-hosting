@@ -13,6 +13,31 @@
 	let submitting = $state(false);
 	let submitted = $state(false);
 
+	// Is this repo owned by Auto-Commit? If so, offer one-click auto-deploy.
+	let acCheck = $state<{ connected: boolean; repo?: string; person?: string; folder?: string } | null>(null);
+	let acChecking = $state(false);
+	let autoDeploy = $state(false);
+	let checkTimer: ReturnType<typeof setTimeout> | undefined;
+
+	$effect(() => {
+		const url = gitUrl;
+		clearTimeout(checkTimer);
+		if (!url || !url.startsWith('https://')) {
+			acCheck = null;
+			return;
+		}
+		checkTimer = setTimeout(async () => {
+			acChecking = true;
+			try {
+				const r = await fetch(`/api/auto-commit/check?gitUrl=${encodeURIComponent(url)}`);
+				acCheck = r.ok ? await r.json() : { connected: false };
+			} catch {
+				acCheck = { connected: false };
+			}
+			acChecking = false;
+		}, 400);
+	});
+
 	const generatedSlug = $derived(normalizeSlug(name));
 	const displaySlug = $derived(slugTouched ? normalizeSlug(rawSlug) : generatedSlug);
 
@@ -114,6 +139,29 @@
 					/>
 					<p class="mt-1.5 text-xs text-zinc-500">Must be an HTTPS URL to a repository with an index.html.</p>
 				</div>
+
+				{#if acCheck?.connected}
+					<div class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-4">
+						<p class="text-sm font-medium text-emerald-300">
+							This repo is connected to Auto-Commit!
+						</p>
+						<p class="mt-1 text-xs text-emerald-400/80">
+							ashackclub/{acCheck.repo}{acCheck.folder ? ` · ${acCheck.person}/${acCheck.folder}` : ''}
+							— would you like to deploy automatically when Auto-Commit commits to it?
+						</p>
+						<label class="mt-2.5 flex cursor-pointer items-center gap-2 text-sm text-zinc-200">
+							<input
+								type="checkbox"
+								name="autoDeploy"
+								bind:checked={autoDeploy}
+								class="h-4 w-4 rounded border-zinc-600 bg-zinc-800 accent-emerald-500"
+							/>
+							Auto-deploy on every Auto-Commit push
+						</label>
+					</div>
+				{:else if acChecking}
+					<p class="text-xs text-zinc-600">Checking Auto-Commit…</p>
+				{/if}
 
 				<div>
 					<label for="slug" class="mb-1.5 block text-sm font-medium text-zinc-300">
