@@ -116,6 +116,8 @@ export async function ingestAutoCommit(payload: IngestPayload): Promise<{
 							slug,
 							gitUrl,
 							status: 'BUILDING',
+							// a hosting.txt site keeps redeploying on every push
+							autoDeploy: true,
 							createdBy: leader[0].id
 						})
 						.returning();
@@ -155,7 +157,9 @@ export async function ingestAutoCommit(payload: IngestPayload): Promise<{
 		const site = (await db.select().from(websites).where(eq(websites.id, websiteId)))[0];
 		const shouldDeploy = site && (createdFromHosting || site.autoDeploy) && kind === 'commit';
 		if (shouldDeploy) {
-			deployed = await runAutoDeploy(site.id);
+			// createdFromHosting: freshly inserted row is BUILDING by default but
+			// no deploy is running, so bypass the in-progress guard.
+			deployed = await runAutoDeploy(site.id, createdFromHosting);
 		}
 	}
 
@@ -167,9 +171,9 @@ export async function ingestAutoCommit(payload: IngestPayload): Promise<{
  * Mirrors the ?/deploy action: BUILDING -> Deployer -> ACTIVE/FAILED,
  * with a deployments row (deployed_by null = system).
  */
-export async function runAutoDeploy(websiteId: string): Promise<boolean> {
+export async function runAutoDeploy(websiteId: string, force = false): Promise<boolean> {
 	const site = (await db.select().from(websites).where(eq(websites.id, websiteId)))[0];
-	if (!site || site.status === 'BUILDING') return false;
+	if (!site || (site.status === 'BUILDING' && !force)) return false;
 
 	await db
 		.update(websites)
