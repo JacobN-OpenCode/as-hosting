@@ -2,6 +2,7 @@ import { env } from '$env/dynamic/private';
 import {
 	parseGithubOrg,
 	parseGithubUser,
+	parseRepoCommits,
 	normalizeGithubUsername,
 	type GithubOrgStats,
 	type GithubUserStats,
@@ -92,7 +93,7 @@ async function loadGithubOrg(): Promise<IntegrationResult<GithubOrgStats>> {
 		return cachedOrgResult({ ok: false, data: null, error: orgRes.error });
 	}
 
-	const stats = parseGithubOrg(
+	let stats = parseGithubOrg(
 		orgRes.data,
 		reposRes.ok ? reposRes.data : [],
 		eventsRes.ok ? eventsRes.data : [],
@@ -101,6 +102,42 @@ async function loadGithubOrg(): Promise<IntegrationResult<GithubOrgStats>> {
 	if (!stats) {
 		return cachedOrgResult({ ok: false, data: null, error: 'GitHub returned an unexpected response' });
 	}
+
+	// Some repos are pushed by the Auto-Commit bot, which can leave the org
+	// events feed with no PushEvents. Fall back to the latest commits on the
+	// most recently pushed repos so the panel still shows live activity.
+	if (stats.recentCommits.length === 0 && reposRes.ok && Array.isArray(reposRes.data)) {
+		const recentRepos = reposRes.data
+			.filter(
+				(repo): repo is { full_name: string; pushed_at?: string } =>
+					typeof repo === 'object' &&
+					repo !== null &&
+					typeof (repo as { full_name?: unknown }).full_name === 'string'
+			)
+			.sort((a, b) => (b.pushed_at ?? '').localeCompare(a.pushed_at ?? ''))
+			.slice(0, 4);
+
+		const results = await Promise.all(
+			recentRepos.map((repo) => {
+				const safePath = repo.full_name
+					.split('/')
+					.map((part) => encodeURIComponent(part))
+					.join('/');
+				return githubGet(`/repos/${safePath}/commits?per_page=3`);
+			})
+		);
+
+		const fallback = results.flatMap((res, index) =>
+			res.ok ? parseRepoCommits(recentRepos[index].full_name, res.data, 3) : []
+		);
+		stats = {
+			...stats,
+			recentCommits: fallback
+				.sort((a, b) => (b.at ?? '').localeCompare(a.at ?? ''))
+				.slice(0, 12)
+		};
+	}
+
 	return cachedOrgResult({ ok: true, data: stats });
 }
 

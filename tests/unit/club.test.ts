@@ -3,6 +3,7 @@ import {
 	normalizeGithubUsername,
 	summarizeGithubRepos,
 	extractGithubCommits,
+	parseRepoCommits,
 	parseGithubOrg,
 	parseGithubUser,
 	formatMoneyCents,
@@ -109,6 +110,29 @@ describe('GitHub stats helpers', () => {
 			url: 'https://github.com/ashackclub/site/commit/abc123',
 			at: '2026-01-02T10:00:00Z'
 		});
+	});
+
+	it('parses commits from the repo commits endpoint', () => {
+		const commits = parseRepoCommits('ashackclub/archie-boba', [
+			{
+				sha: 'def456',
+				html_url: 'https://github.com/ashackclub/archie-boba/commit/def456',
+				commit: {
+					message: 'Add menu section\nDetails',
+					author: { name: 'AS Hack Club Auto-Commit', date: '2026-12-10T16:17:08Z' },
+					committer: { name: 'AS Hack Club Auto-Commit', date: '2026-12-10T16:17:08Z' }
+				}
+			}
+		]);
+		expect(commits).toHaveLength(1);
+		expect(commits[0]).toMatchObject({
+			repo: 'ashackclub/archie-boba',
+			sha: 'def456',
+			message: 'Add menu section',
+			author: 'AS Hack Club Auto-Commit',
+			at: '2026-12-10T16:17:08Z'
+		});
+		expect(parseRepoCommits('ashackclub/x', [])).toEqual([]);
 	});
 
 	it('parses an organisation response', () => {

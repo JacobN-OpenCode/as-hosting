@@ -262,6 +262,34 @@ export function extractGithubCommits(rawEvents: unknown, limit = 12): GithubComm
 		.slice(0, limit);
 }
 
+/** Turn a GitHub repo commits response into the shared commit summary shape. */
+export function parseRepoCommits(
+	repoFullName: string,
+	commitsJson: unknown,
+	limit = 3
+): GithubCommitSummary[] {
+	const list = Array.isArray(commitsJson) ? commitsJson.filter(isRecord) : [];
+	const commits: GithubCommitSummary[] = [];
+
+	for (const rawCommit of list.slice(0, limit)) {
+		const sha = text(rawCommit.sha);
+		if (!sha) continue;
+		const commit = isRecord(rawCommit.commit) ? rawCommit.commit : {};
+		const author = isRecord(commit.author) ? commit.author : {};
+		const committer = isRecord(commit.committer) ? commit.committer : {};
+		const message = text(commit.message).split(/\r?\n/)[0] || '(no message)';
+		commits.push({
+			repo: repoFullName,
+			sha,
+			message,
+			author: text(author.name) || text(committer.name) || 'unknown',
+			url: text(rawCommit.html_url) || `https://github.com/${repoFullName}/commit/${sha}`,
+			at: maybeText(author.date) || maybeText(committer.date)
+		});
+	}
+	return commits;
+}
+
 export function parseGithubOrg(
 	orgJson: unknown,
 	reposJson: unknown,
