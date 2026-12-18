@@ -43,7 +43,9 @@
 				</svg>
 			</div>
 			<h1 class="text-2xl font-bold tracking-tight text-white">Welcome back</h1>
-			<p class="mt-2 text-sm text-zinc-400">Sign in to {PRODUCT_NAME}</p>
+			<p class="mt-2 text-sm text-zinc-400">
+				Sign in to {PRODUCT_NAME}. Ask a club leader if your name is missing.
+			</p>
 		</div>
 
 		<div class="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-8 shadow-xl shadow-black/20">

@@ -49,7 +49,10 @@
 	}
 
 	const userWebsites = $derived(data.websites.filter((w) => w.createdBy === data.user?.id));
-	const displayWebsites = $derived(userWebsites.length > 0 ? userWebsites : data.websites.slice(0, 6));
+	const showingOwnWebsites = $derived(userWebsites.length > 0);
+	const displayWebsites = $derived(
+		(showingOwnWebsites ? userWebsites : data.websites).slice(0, 6)
+	);
 </script>
 
 <svelte:head>
@@ -65,14 +68,14 @@
 			Welcome back, {data.user?.name.split(' ')[0]}
 		</h1>
 		<p class="mt-1 text-sm text-zinc-400">
-			Here's what's going on with your hosted projects.
+			Manage the club's websites and see what is happening across the club.
 		</p>
 	</div>
 
 	<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
 		<div class="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
 			<div class="flex items-center justify-between">
-				<span class="text-sm font-medium text-zinc-400">Active</span>
+				<span class="text-sm font-medium text-zinc-400">Live sites</span>
 				<span class="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/10">
 					<svg class="h-4 w-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
 						<path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
@@ -80,11 +83,11 @@
 				</span>
 			</div>
 			<p class="mt-2 text-3xl font-bold text-white">{data.stats.active}</p>
-			<p class="mt-1 text-xs text-zinc-500">websites live</p>
+			<p class="mt-1 text-xs text-zinc-500">Published and online</p>
 		</div>
 		<div class="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
 			<div class="flex items-center justify-between">
-				<span class="text-sm font-medium text-zinc-400">Archived</span>
+				<span class="text-sm font-medium text-zinc-400">Archived sites</span>
 				<span class="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-zinc-500/10">
 					<svg class="h-4 w-4 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
 						<path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
@@ -92,7 +95,7 @@
 				</span>
 			</div>
 			<p class="mt-2 text-3xl font-bold text-white">{data.stats.archived}</p>
-			<p class="mt-1 text-xs text-zinc-500">projects paused</p>
+			<p class="mt-1 text-xs text-zinc-500">Offline, can be relaunched</p>
 		</div>
 		<div class="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
 			<div class="flex items-center justify-between">
@@ -104,7 +107,7 @@
 				</span>
 			</div>
 			<p class="mt-2 text-3xl font-bold text-white">{data.stats.storage}</p>
-			<p class="mt-1 text-xs text-zinc-500">total used</p>
+			<p class="mt-1 text-xs text-zinc-500">Across active sites</p>
 		</div>
 		<div class="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
 			<div class="flex items-center justify-between">
@@ -117,21 +120,19 @@
 				</span>
 			</div>
 			<p class="mt-2 text-3xl font-bold text-white">{data.stats.views.toLocaleString('en-GB')}</p>
-			<p class="mt-1 text-xs text-zinc-500">pageviews, last 7 days</p>
+			<p class="mt-1 text-xs text-zinc-500">Pageviews in the last 7 days</p>
 		</div>
 	</div>
 
-	<ClubOverviewLive
-		initialOverview={data.overview}
-		initialMyGithub={data.myGithub}
-		githubUsername={data.githubUsername}
-		showInternal={true}
-	/>
-
 	<div class="flex items-center justify-between">
 		<div>
-			<h2 class="text-lg font-semibold text-white">Your websites</h2>
-			<p class="text-sm text-zinc-500">{data.stats.total} total</p>
+			<h2 class="text-lg font-semibold text-white">
+				{showingOwnWebsites ? 'Your websites' : 'Recent websites'}
+			</h2>
+			<p class="text-sm text-zinc-500">
+				{data.stats.total} hosted in total ·
+				<a href="/websites" class="text-zinc-400 underline decoration-zinc-700 underline-offset-2 hover:text-emerald-400">view all</a>
+			</p>
 		</div>
 		{#if canManage}
 			<a
@@ -257,6 +258,13 @@
 			{/each}
 		</div>
 	{/if}
+
+	<ClubOverviewLive
+		initialOverview={data.overview}
+		initialMyGithub={data.myGithub}
+		githubUsername={data.githubUsername}
+		showInternal={true}
+	/>
 
 	{#if canViewAudit && data.auditLogs.length > 0}
 		<div>

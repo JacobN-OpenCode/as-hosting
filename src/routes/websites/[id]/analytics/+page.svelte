@@ -26,6 +26,13 @@
 
 	let live = $state<LiveSnapshot | null>(null);
 	let liveStale = $state(false);
+	let activeTab = $state<'overview' | 'audience' | 'acquisition' | 'activity'>('overview');
+	const tabs = [
+		{ key: 'overview' as const, label: 'Overview' },
+		{ key: 'audience' as const, label: 'Audience' },
+		{ key: 'acquisition' as const, label: 'Acquisition' },
+		{ key: 'activity' as const, label: 'Visit times' }
+	];
 
 	onMount(() => {
 		let cancelled = false;
@@ -233,23 +240,36 @@
 		</div>
 	{/if}
 
-	<div class="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
-		<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-			<h2 class="text-sm font-semibold text-zinc-200">Traffic</h2>
-			<div class="flex items-center gap-4 text-xs text-zinc-400">
-				<span class="flex items-center gap-1.5">
-					<span class="h-0.5 w-4 rounded bg-emerald-400"></span>Pageviews
-				</span>
-				<span class="flex items-center gap-1.5">
-					<span class="h-0.5 w-4 rounded bg-sky-400" style="border-top: 1px dashed #38bdf8; background: transparent;"></span>Visitors
-				</span>
-			</div>
-		</div>
-		<TrendChart series={report.series} />
+	<div class="flex flex-wrap gap-1 rounded-lg border border-zinc-800 bg-zinc-900/50 p-1 w-fit">
+		{#each tabs as tab}
+			<button
+				type="button"
+				onclick={() => (activeTab = tab.key)}
+				class="rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors
+					{activeTab === tab.key ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:text-zinc-200'}"
+			>
+				{tab.label}
+			</button>
+		{/each}
 	</div>
 
-	<div class="grid grid-cols-1 gap-4 lg:grid-cols-5">
-		<div class="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5 lg:col-span-3">
+	{#if activeTab === 'overview'}
+		<div class="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
+			<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+				<h2 class="text-sm font-semibold text-zinc-200">Traffic</h2>
+				<div class="flex items-center gap-4 text-xs text-zinc-400">
+					<span class="flex items-center gap-1.5">
+						<span class="h-0.5 w-4 rounded bg-emerald-400"></span>Pageviews
+					</span>
+					<span class="flex items-center gap-1.5">
+						<span class="h-0.5 w-4 rounded bg-sky-400" style="border-top: 1px dashed #38bdf8; background: transparent;"></span>Visitors
+					</span>
+				</div>
+			</div>
+			<TrendChart series={report.series} />
+		</div>
+
+		<div class="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
 			<h2 class="mb-4 text-sm font-semibold text-zinc-200">Top pages</h2>
 			{#if report.topPages.length === 0}
 				<p class="py-3 text-sm text-zinc-500">No pageviews recorded yet.</p>
@@ -284,68 +304,69 @@
 				</div>
 			{/if}
 		</div>
-
-		<div class="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5 lg:col-span-2">
-			<h2 class="mb-4 text-sm font-semibold text-zinc-200">Referrers</h2>
-			<BarList items={referrers} emptyLabel="All traffic arrived directly" formatValue={formatNumber} />
-			{#if channels.length > 0}
-				<div class="mt-5 border-t border-zinc-800 pt-4">
-					<p class="mb-3 text-xs font-medium uppercase tracking-wider text-zinc-500">Channels</p>
-					<div class="flex flex-wrap gap-1.5">
-						{#each channels as channel (channel.label)}
-							<span class="inline-flex items-center gap-1.5 rounded-full bg-zinc-800 px-2.5 py-1 text-xs text-zinc-300">
-								{channel.label}
-								<span class="tabular-nums text-zinc-500">{formatNumber(channel.value)}</span>
-							</span>
-						{/each}
+	{:else if activeTab === 'audience'}
+		<div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+			<div class="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
+				<h2 class="mb-4 text-sm font-semibold text-zinc-200">Devices</h2>
+				<BarList items={devices} formatValue={formatNumber} />
+			</div>
+			<div class="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
+				<h2 class="mb-4 text-sm font-semibold text-zinc-200">Browsers</h2>
+				<BarList items={report.browsers} formatValue={formatNumber} barClass="bg-sky-400/70" />
+			</div>
+			<div class="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
+				<h2 class="mb-4 text-sm font-semibold text-zinc-200">Operating systems</h2>
+				<BarList items={report.operatingSystems} formatValue={formatNumber} barClass="bg-violet-400/70" />
+			</div>
+		</div>
+		<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+			<div class="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
+				<h2 class="mb-4 text-sm font-semibold text-zinc-200">Countries</h2>
+				<BarList items={countries} formatValue={formatNumber} />
+			</div>
+			<div class="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
+				<h2 class="mb-4 text-sm font-semibold text-zinc-200">Languages</h2>
+				<BarList items={languages} formatValue={formatNumber} barClass="bg-amber-400/70" />
+			</div>
+		</div>
+	{:else if activeTab === 'acquisition'}
+		<div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+			<div class="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
+				<h2 class="mb-4 text-sm font-semibold text-zinc-200">Referrers</h2>
+				<BarList items={referrers} emptyLabel="All traffic arrived directly" formatValue={formatNumber} />
+				{#if channels.length > 0}
+					<div class="mt-5 border-t border-zinc-800 pt-4">
+						<p class="mb-3 text-xs font-medium uppercase tracking-wider text-zinc-500">Channels</p>
+						<div class="flex flex-wrap gap-1.5">
+							{#each channels as channel (channel.label)}
+								<span class="inline-flex items-center gap-1.5 rounded-full bg-zinc-800 px-2.5 py-1 text-xs text-zinc-300">
+									{channel.label}
+									<span class="tabular-nums text-zinc-500">{formatNumber(channel.value)}</span>
+								</span>
+							{/each}
+						</div>
 					</div>
-				</div>
-			{/if}
+				{/if}
+			</div>
+			<div class="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
+				<h2 class="mb-4 text-sm font-semibold text-zinc-200">Campaigns</h2>
+				<BarList
+					items={campaigns}
+					emptyLabel="No utm_campaign links used yet"
+					formatValue={formatNumber}
+					barClass="bg-pink-400/70"
+				/>
+				<p class="mt-3 text-xs text-zinc-500">
+					Add <span class="font-mono text-zinc-400">?utm_source=...&amp;utm_campaign=...</span> to a link to see it here.
+				</p>
+			</div>
 		</div>
-	</div>
-
-	<div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+	{:else}
 		<div class="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
-			<h2 class="mb-4 text-sm font-semibold text-zinc-200">Devices</h2>
-			<BarList items={devices} formatValue={formatNumber} />
+			<h2 class="mb-4 text-sm font-semibold text-zinc-200">When people visit</h2>
+			<Heatmap cells={report.heatmap} />
 		</div>
-		<div class="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
-			<h2 class="mb-4 text-sm font-semibold text-zinc-200">Browsers</h2>
-			<BarList items={report.browsers} formatValue={formatNumber} barClass="bg-sky-400/70" />
-		</div>
-		<div class="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
-			<h2 class="mb-4 text-sm font-semibold text-zinc-200">Operating systems</h2>
-			<BarList items={report.operatingSystems} formatValue={formatNumber} barClass="bg-violet-400/70" />
-		</div>
-	</div>
-
-	<div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-		<div class="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
-			<h2 class="mb-4 text-sm font-semibold text-zinc-200">Countries</h2>
-			<BarList items={countries} formatValue={formatNumber} />
-		</div>
-		<div class="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
-			<h2 class="mb-4 text-sm font-semibold text-zinc-200">Languages</h2>
-			<BarList items={languages} formatValue={formatNumber} barClass="bg-amber-400/70" />
-		</div>
-		<div class="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
-			<h2 class="mb-4 text-sm font-semibold text-zinc-200">Campaigns</h2>
-			<BarList
-				items={campaigns}
-				emptyLabel="No utm_campaign links used yet"
-				formatValue={formatNumber}
-				barClass="bg-pink-400/70"
-			/>
-			<p class="mt-3 text-xs text-zinc-500">
-				Add <span class="font-mono text-zinc-400">?utm_source=…&amp;utm_campaign=…</span> to a link to see it here.
-			</p>
-		</div>
-	</div>
-
-	<div class="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
-		<h2 class="mb-4 text-sm font-semibold text-zinc-200">When people visit</h2>
-		<Heatmap cells={report.heatmap} />
-	</div>
+	{/if}
 
 	<div class="flex flex-wrap items-center gap-3 rounded-xl border border-zinc-800 bg-zinc-900/50 px-5 py-4 text-xs text-zinc-500">
 		<svg class="h-4 w-4 shrink-0 text-zinc-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">

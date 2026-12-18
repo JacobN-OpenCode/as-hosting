@@ -12,7 +12,7 @@
 	let showArchiveDialog = $state(false);
 	let showRelaunchDialog = $state(false);
 	let showDeleteDialog = $state(false);
-	let logExpanded = $state(false);
+	let showAllDeployments = $state(false);
 	let deploying = $state(false);
 	let archiving = $state(false);
 	let relaunching = $state(false);
@@ -29,6 +29,9 @@
 
 	const website = $derived(data.website);
 	const baseUrl = $derived(data.publicUrl);
+	const visibleDeployments = $derived(
+		showAllDeployments ? data.deployments : data.deployments.slice(0, 5)
+	);
 
 	const canEdit = $derived(data.permissions.includes(Permission.EDIT_WEBSITE));
 	const canArchive = $derived(data.permissions.includes(Permission.ARCHIVE_WEBSITE));
@@ -365,10 +368,10 @@
 
 	{#if canEdit}
 		<div class="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
-			<h2 class="text-lg font-semibold text-white">Who can see this site</h2>
+			<h2 class="text-lg font-semibold text-white">Visibility and access</h2>
 			<p class="mt-1 text-sm text-zinc-500">
-				Unlisted sites still work for anyone with the link but stay out of search engines and
-				the club stats page. Password protected sites ask for a shared password first.
+				Choose who can open this site. Unlisted sites work by link only and stay out of search
+				engines and club stats. Password protected sites ask for a shared password first.
 			</p>
 
 			<form
@@ -433,7 +436,7 @@
 					disabled={savingVisibility}
 					class="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition-all hover:bg-emerald-500 active:scale-[0.98] disabled:opacity-50"
 				>
-					{savingVisibility ? 'Saving...' : 'Save'}
+					{savingVisibility ? 'Saving...' : 'Save visibility'}
 				</button>
 			</form>
 		</div>
@@ -457,9 +460,14 @@
 
 	{#if data.deployments.length > 0}
 		<div>
-			<h2 class="text-lg font-semibold text-white mb-4">Deployment history</h2>
+			<div class="mb-4 flex items-center justify-between gap-3">
+				<h2 class="text-lg font-semibold text-white">Deployment history</h2>
+				<span class="text-xs text-zinc-500">
+					{data.deployments.length} deployment{data.deployments.length === 1 ? '' : 's'}
+				</span>
+			</div>
 			<div class="space-y-2">
-				{#each data.deployments as deployment, i (deployment.id)}
+				{#each visibleDeployments as deployment, i (deployment.id)}
 					<div class="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
 						<div class="flex items-center justify-between">
 							<div class="flex items-center gap-3">
@@ -552,21 +560,12 @@
 						{/if}
 
 						{#if canViewLogs && deployment.log}
-							<div class="mt-3">
-								<button
-									type="button"
-									onclick={() => (logExpanded = logExpanded ? false : true)}
-									class="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 transition-colors hover:text-zinc-300"
-								>
-									<svg class="h-3.5 w-3.5 transition-transform {logExpanded ? 'rotate-90' : ''}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-										<path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-									</svg>
+							<details class="mt-3">
+								<summary class="cursor-pointer text-xs font-medium text-zinc-500 transition-colors hover:text-zinc-300">
 									Build log
-								</button>
-								{#if logExpanded}
-									<pre class="mt-2 max-h-60 overflow-auto rounded-lg bg-zinc-950 border border-zinc-800 p-3 text-xs text-zinc-400 font-mono whitespace-pre-wrap">{deployment.log}</pre>
-								{/if}
-							</div>
+								</summary>
+								<pre class="mt-2 max-h-60 overflow-auto rounded-lg border border-zinc-800 bg-zinc-950 p-3 font-mono text-xs whitespace-pre-wrap text-zinc-400">{deployment.log}</pre>
+							</details>
 						{/if}
 
 						{#if canViewLogs && parseAuditIssues(deployment.auditIssues).length > 0}
@@ -597,6 +596,15 @@
 					</div>
 				{/each}
 			</div>
+			{#if data.deployments.length > 5}
+				<button
+					type="button"
+					onclick={() => (showAllDeployments = !showAllDeployments)}
+					class="mt-3 rounded-lg border border-zinc-700 px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:border-zinc-600 hover:text-white"
+				>
+					{showAllDeployments ? 'Show recent deployments only' : `Show all ${data.deployments.length} deployments`}
+				</button>
+			{/if}
 		</div>
 	{/if}
 

@@ -39,7 +39,9 @@
 	<div class="flex items-center justify-between">
 		<div>
 			<h1 class="text-2xl font-bold tracking-tight text-white">People</h1>
-			<p class="mt-1 text-sm text-zinc-400">Manage leaders, ambassadors and club members.</p>
+			<p class="mt-1 text-sm text-zinc-400">
+				Manage club accounts. New people choose their password on first login.
+			</p>
 		</div>
 	</div>
 

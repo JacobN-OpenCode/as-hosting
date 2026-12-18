@@ -16,20 +16,37 @@
 			{ href: '/websites', label: 'Websites' }
 		];
 
-		if (data.user?.role === 'MAIN_LEADER') {
-			links.push({ href: '/settings/people', label: 'People' });
-		}
-
 		if (data.permissions?.includes('AUTO_COMMITS')) {
 			links.push({ href: '/auto-commits', label: 'Auto-Commits' });
 		}
 
-		links.push({ href: '/stats', label: 'Club stats' });
+		if (data.user?.role === 'MAIN_LEADER') {
+			links.push({ href: '/settings/people', label: 'People' });
+		}
 
 		links.push({ href: '/settings', label: 'Settings' });
 
 		return links;
 	});
+
+	let roleLabel = $derived.by(() => {
+		switch (data.user?.role) {
+			case 'MAIN_LEADER':
+				return 'Main leader';
+			case 'CO_LEADER':
+				return 'Co-leader';
+			case 'AMBASSADOR':
+				return `Ambassador · ${data.user?.ambassadorPermission === 'LEADER' ? 'leader access' : 'viewer'}`;
+			case 'MEMBER':
+				return 'Member';
+			default:
+				return '';
+		}
+	});
+
+	function isActive(href: string, pathname: string) {
+		return pathname === href || pathname.startsWith(href + '/');
+	}
 </script>
 
 <svelte:head>
@@ -49,8 +66,9 @@
 						{#each navLinks as link}
 							<a
 								href={link.href}
+								aria-current={isActive(link.href, $page.url.pathname) ? 'page' : undefined}
 								class="rounded-md px-3 py-1.5 text-sm font-medium transition-colors
-									{($page.url.pathname === link.href || $page.url.pathname.startsWith(link.href + '/'))
+									{isActive(link.href, $page.url.pathname)
 										? 'text-emerald-400'
 										: 'text-zinc-400 hover:text-zinc-100'}"
 							>
@@ -61,7 +79,10 @@
 				</div>
 
 				<div class="hidden items-center gap-4 md:flex">
-					<span class="text-sm text-zinc-400">{data.user.name}</span>
+					<a href="/settings" class="text-right transition-colors hover:text-white">
+						<span class="block text-sm text-zinc-300">{data.user.name}</span>
+						<span class="block text-[11px] text-zinc-500">{roleLabel}</span>
+					</a>
 					<form method="POST" action="/api/auth/logout">
 						<button
 							type="submit"
@@ -98,8 +119,9 @@
 						<a
 							href={link.href}
 							onclick={closeMobileMenu}
+							aria-current={isActive(link.href, $page.url.pathname) ? 'page' : undefined}
 							class="block rounded-md px-3 py-2 text-sm font-medium transition-colors
-								{($page.url.pathname === link.href || $page.url.pathname.startsWith(link.href + '/'))
+								{isActive(link.href, $page.url.pathname)
 									? 'text-emerald-400'
 									: 'text-zinc-400 hover:text-zinc-100'}"
 						>
@@ -109,7 +131,7 @@
 
 						<div class="border-t border-zinc-800 pt-3 mt-3">
 						<div class="flex items-center justify-between px-3">
-							<span class="text-sm text-zinc-400">{data.user.name}</span>
+							<span class="text-sm text-zinc-400">{data.user.name} <span class="text-zinc-600">· {roleLabel}</span></span>
 							<form method="POST" action="/api/auth/logout">
 								<button
 									type="submit"
@@ -129,10 +151,11 @@
 		</main>
 
 		<footer class="mx-auto max-w-6xl px-4 pb-8 text-center text-xs text-zinc-600">
-			Hosted sites use cookie-free analytics.
-			<a href="/privacy" class="underline decoration-zinc-700 underline-offset-2 transition-colors hover:text-zinc-400">
-				What that means
-			</a>
+			<div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+				<a href="/stats" class="transition-colors hover:text-zinc-400">Club stats</a>
+				<a href="/privacy" class="transition-colors hover:text-zinc-400">Privacy</a>
+				<span>Hosted sites use cookie-free analytics</span>
+			</div>
 		</footer>
 	</div>
 {:else}
@@ -164,10 +187,11 @@
 		</main>
 
 		<footer class="px-4 pb-8 text-center text-xs text-zinc-600">
-			Hosted sites use cookie-free analytics.
-			<a href="/privacy" class="underline decoration-zinc-700 underline-offset-2 transition-colors hover:text-zinc-400">
-				What that means
-			</a>
+			<div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+				<a href="/stats" class="transition-colors hover:text-zinc-400">Club stats</a>
+				<a href="/privacy" class="transition-colors hover:text-zinc-400">Privacy</a>
+				<span>Hosted sites use cookie-free analytics</span>
+			</div>
 		</footer>
 	</div>
 {/if}

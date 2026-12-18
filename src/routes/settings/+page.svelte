@@ -101,8 +101,8 @@
 	{/if}
 
 	<section class="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-6">
-		<h2 class="text-lg font-semibold text-white">My Profile</h2>
-		<p class="mt-1 text-sm text-zinc-400">Your account information.</p>
+		<h2 class="text-lg font-semibold text-white">Profile</h2>
+		<p class="mt-1 text-sm text-zinc-400">Your account details and linked GitHub username.</p>
 
 		<div class="mt-6 space-y-4">
 			<div>
@@ -233,17 +233,16 @@
 		</section>
 	{/if}
 
-	{#if data.user?.role !== 'MAIN_LEADER'}
-		<section class="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-6">
-			<h2 class="text-lg font-semibold text-white">Notifications</h2>
-			<p class="mt-1 text-sm text-zinc-400">Configure Slack notifications for your account.</p>
+	<section class="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-6">
+		<h2 class="text-lg font-semibold text-white">Notifications</h2>
+		<p class="mt-1 text-sm text-zinc-400">Choose whether to receive Slack messages about deployments and account changes.</p>
 
-			<form method="POST" action="?/toggleNotifications" use:enhance class="mt-6">
-				<div class="flex items-center justify-between">
-					<div>
-						<p class="text-sm font-medium text-zinc-200">Slack notifications</p>
-						<p class="mt-0.5 text-xs text-zinc-500">Receive DMs about deployments and account changes.</p>
-					</div>
+		<form method="POST" action="?/toggleNotifications" use:enhance class="mt-6">
+			<div class="flex items-center justify-between">
+				<div>
+					<p class="text-sm font-medium text-zinc-200">Slack notifications</p>
+					<p class="mt-0.5 text-xs text-zinc-500">Sent to your Slack ID {data.profile?.slackId}.</p>
+				</div>
 				<button
 					type="submit"
 					aria-label="Toggle Slack notifications"
@@ -251,21 +250,22 @@
 				>
 					<span class="pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out {notificationsEnabled ? 'translate-x-5' : 'translate-x-0'}"></span>
 				</button>
-					<input type="hidden" name="enabled" value={notificationsEnabled ? 'true' : 'false'} />
-				</div>
-			</form>
-		</section>
-	{/if}
+				<input type="hidden" name="enabled" value={notificationsEnabled ? 'true' : 'false'} />
+			</div>
+		</form>
+	</section>
 
 	{#if data.user?.role === 'MAIN_LEADER'}
-		<section class="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-6">
-			<h2 class="text-lg font-semibold text-white">System</h2>
-			<p class="mt-1 text-sm text-zinc-400">Overview of {PRODUCT_NAME}.</p>
+		<details class="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-6">
+			<summary class="cursor-pointer text-lg font-semibold text-white">
+				System overview <span class="ml-1 text-xs font-normal text-zinc-500">Leader only</span>
+			</summary>
+			<p class="mt-1 text-sm text-zinc-400">Club totals and {PRODUCT_NAME} settings.</p>
 
 			<div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
 				<div class="rounded-xl border border-zinc-800 bg-zinc-800/50 p-4">
 					<p class="text-xs font-medium uppercase tracking-wider text-zinc-500">Club</p>
-					<p class="mt-2 text-2xl font-bold text-white">{CLUB_NAME}</p>
+					<p class="mt-2 text-lg font-bold text-white">{CLUB_NAME}</p>
 				</div>
 
 				<div class="rounded-xl border border-zinc-800 bg-zinc-800/50 p-4">
@@ -273,7 +273,8 @@
 					<p class="mt-2 text-2xl font-bold text-white">{data.roleStats.total}</p>
 					<p class="mt-1 text-xs text-zinc-500">
 						{data.roleStats.coLeaderCount} co-leader{data.roleStats.coLeaderCount !== 1 ? 's' : ''},
-						{data.roleStats.ambassadorCount} ambassador{data.roleStats.ambassadorCount !== 1 ? 's' : ''}
+						{data.roleStats.ambassadorCount} ambassador{data.roleStats.ambassadorCount !== 1 ? 's' : ''},
+						{data.roleStats.memberCount} member{data.roleStats.memberCount !== 1 ? 's' : ''}
 					</p>
 				</div>
 
@@ -296,10 +297,10 @@
 
 			<div class="mt-6">
 				<div class="rounded-xl border border-zinc-800 bg-zinc-800/50 p-4">
-					<p class="text-xs font-medium uppercase tracking-wider text-zinc-500">Base URL</p>
+					<p class="text-xs font-medium uppercase tracking-wider text-zinc-500">Hosting base URL</p>
 					<p class="mt-2 font-mono text-sm text-zinc-300">{data.baseUrl}</p>
 				</div>
 			</div>
-		</section>
+		</details>
 	{/if}
 </div>

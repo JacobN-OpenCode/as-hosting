@@ -117,7 +117,7 @@
 		const groups = data.groups ?? [];
 		const chips = [{ key: 'all', label: 'All sections' }];
 		for (const group of groups) chips.push({ key: group.id, label: group.name });
-		if (data.websites.some((website) => !website.groupId)) chips.push({ key: 'none', label: 'No section' });
+		if (data.websites.some((website) => !website.groupId)) chips.push({ key: 'none', label: 'Other' });
 		return chips;
 	});
 
@@ -156,9 +156,10 @@
 		<div>
 			<h1 class="text-2xl font-bold tracking-tight text-white">Websites</h1>
 			<p class="mt-1 text-sm text-zinc-400">
-				{data.websites.length} total &middot; {data.websites.filter((w) => w.status === 'ACTIVE').length} live
+				Hosted websites and sections. {data.websites.filter((w) => w.status === 'ACTIVE').length} of
+				{data.websites.length} are live.
 				{#if (data.groups ?? []).length > 0}
-					&middot; {(data.groups ?? []).length} section{(data.groups ?? []).length === 1 ? '' : 's'}
+					· {(data.groups ?? []).length} section{(data.groups ?? []).length === 1 ? '' : 's'}
 				{/if}
 			</p>
 		</div>
@@ -250,53 +251,66 @@
 		use:enhance={handleBulkEnhance}
 		class="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4"
 	>
-		<div class="flex flex-wrap items-center gap-2">
-			<span class="text-sm font-semibold text-white">
-				{selected.length} selected
-			</span>
-			<button
-				type="button"
-				onclick={allVisibleSelected ? () => (selected = []) : selectAllVisible}
-				class="rounded-lg border border-zinc-700 px-2.5 py-1 text-xs font-medium text-zinc-300 transition-colors hover:border-zinc-600 hover:text-white"
-			>
-				{allVisibleSelected ? 'Clear selection' : `Select all ${visibleWebsites.length}`}
-			</button>
-			<span class="text-xs text-zinc-500">Tick sites below, or use a section's own bulk actions.</span>
-		</div>
+		{#if selected.length === 0}
+			<div class="flex flex-wrap items-center justify-between gap-3">
+				<p class="text-xs text-zinc-500">
+					Tick sites below to bulk change visibility, sections, archive or relaunch them.
+				</p>
+				<button
+					type="button"
+					onclick={selectAllVisible}
+					class="rounded-lg border border-zinc-700 px-2.5 py-1 text-xs font-medium text-zinc-300 transition-colors hover:border-zinc-600 hover:text-white"
+				>
+					Select all {visibleWebsites.length}
+				</button>
+			</div>
+		{:else}
+			<div class="flex flex-wrap items-center gap-2">
+				<span class="text-sm font-semibold text-white">
+					{selected.length} selected
+				</span>
+				<button
+					type="button"
+					onclick={allVisibleSelected ? () => (selected = []) : selectAllVisible}
+					class="rounded-lg border border-zinc-700 px-2.5 py-1 text-xs font-medium text-zinc-300 transition-colors hover:border-zinc-600 hover:text-white"
+				>
+					{allVisibleSelected ? 'Clear selection' : `Select all ${visibleWebsites.length}`}
+				</button>
+			</div>
 
-		<div class="mt-3 flex flex-wrap items-center gap-2">
-			<select
-				name="op"
-				class="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-200"
-			>
-				<option value="unlisted">Make unlisted</option>
-				<option value="public">Make public</option>
-				<option value="password">Password protect</option>
-				<option value="archive">Archive</option>
-				<option value="relaunch">Relaunch</option>
-				<option value="group">Move into a section</option>
-				<option value="ungroup">Remove from section</option>
-			</select>
-			<input
-				type="password"
-				name="accessPassword"
-				placeholder="Shared password (for password protect)"
-				class="w-64 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-600"
-			/>
-			<input
-				type="text"
-				name="groupName"
-				placeholder="Section name (for move into a section)"
-				class="w-64 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-600"
-			/>
-			<button
-				type="submit"
-				disabled={selected.length === 0}
-				class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition-all hover:bg-emerald-500 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
-			>
-				Apply to selected
-			</button>
-		</div>
+			<div class="mt-3 flex flex-wrap items-center gap-2">
+				<select
+					name="op"
+					class="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-200"
+				>
+					<option value="unlisted">Make unlisted</option>
+					<option value="public">Make public</option>
+					<option value="password">Password protect</option>
+					<option value="archive">Archive</option>
+					<option value="relaunch">Relaunch</option>
+					<option value="group">Move into a section</option>
+					<option value="ungroup">Remove from section</option>
+				</select>
+				<input
+					type="password"
+					name="accessPassword"
+					placeholder="Shared password (for password protect)"
+					class="w-64 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-600"
+				/>
+				<input
+					type="text"
+					name="groupName"
+					placeholder="Section name (for move into a section)"
+					class="w-64 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-600"
+				/>
+				<button
+					type="submit"
+					class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition-all hover:bg-emerald-500 active:scale-[0.98]"
+				>
+					Apply to selected
+				</button>
+			</div>
+		{/if}
 	</form>
 
 	{#if visibleWebsites.length === 0}
@@ -395,7 +409,7 @@
 							</div>
 						</div>
 					{:else}
-						<h2 class="text-sm font-semibold text-zinc-400">No section</h2>
+						<h2 class="text-sm font-semibold text-zinc-400">Other websites</h2>
 					{/if}
 
 					<div class="space-y-3">

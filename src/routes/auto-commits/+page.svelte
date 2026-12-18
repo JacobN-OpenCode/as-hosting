@@ -46,14 +46,14 @@
 		<div>
 			<h1 class="text-2xl font-bold tracking-tight text-white">Auto-Commits</h1>
 			<p class="mt-1 text-sm text-zinc-400">
-				OneDrive folders auto-committing to GitHub, controlled from here.
+				Approve folders to mirror into GitHub repos, then commit on demand or let changes go live.
 				<a
 					href={data.publicUrl}
 					target="_blank"
 					rel="noopener noreferrer"
 					class="ml-1 text-emerald-400 hover:underline"
 				>
-					Open commit.ashack.club
+					Open Auto-Commit site
 				</a>
 			</p>
 		</div>
@@ -95,7 +95,7 @@
 			['folders', `Folders (${newFolders.length + trackedFolders.length})`],
 			['commits', `Commits (${data.commits.length})`],
 			['sites', `Auto-deploy (${data.autoDeploySites.length})`],
-			['activity', 'Activity']
+			['activity', 'Activity log']
 		] as [id, label]}
 			<button
 				type="button"
@@ -145,7 +145,7 @@
 			</div>
 		{/if}
 
-		<h2 class="mt-6 text-lg font-semibold text-white">Tracking</h2>
+		<h2 class="mt-6 text-lg font-semibold text-white">Connected folders</h2>
 		<div class="rounded-xl border border-zinc-800 bg-zinc-900/50">
 			{#if !trackedFolders.length}
 				<p class="p-8 text-center text-sm text-zinc-500">Nothing tracked yet.</p>

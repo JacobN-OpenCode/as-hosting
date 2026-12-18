@@ -20,10 +20,10 @@
 	<div class="flex flex-wrap items-start justify-between gap-4">
 		<div>
 			<h1 class="text-2xl font-bold tracking-tight text-white">
-				Hi {data.user?.name.split(' ')[0]}, welcome to {CLUB_NAME}
+				Hi {data.user?.name.split(' ')[0]}
 			</h1>
 			<p class="mt-1 text-sm text-zinc-400">
-				Your member dashboard: live club stats, money, links and everything the club is shipping.
+				Club updates, hosted websites and your account for {CLUB_NAME}.
 			</p>
 		</div>
 		<span class="rounded-full bg-violet-500/10 px-3 py-1 text-xs font-semibold text-violet-300 ring-1 ring-violet-500/20">
@@ -43,8 +43,8 @@
 			href="/websites"
 			class="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5 transition-colors hover:border-zinc-700"
 		>
-			<p class="text-sm font-medium text-white">Club websites</p>
-			<p class="mt-1 text-xs text-zinc-500">Browse every site the club hosts.</p>
+			<p class="text-sm font-medium text-white">All websites</p>
+			<p class="mt-1 text-xs text-zinc-500">See everything the club hosts.</p>
 		</a>
 		<a
 			href="/stats"
@@ -65,7 +65,7 @@
 	<div>
 		<div class="mb-4 flex items-center justify-between">
 			<div>
-				<h2 class="text-lg font-semibold text-white">Live club sites</h2>
+				<h2 class="text-lg font-semibold text-white">Hosted websites</h2>
 				<p class="text-sm text-zinc-500">{publicSites.length} public sites</p>
 			</div>
 			<a href="/websites" class="text-xs font-medium text-zinc-500 hover:text-zinc-300">

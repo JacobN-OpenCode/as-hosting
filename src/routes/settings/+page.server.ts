@@ -29,7 +29,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		websiteCount: websites.length,
 		activeWebsiteCount: websites.filter((w) => w.status === 'ACTIVE').length,
 		archivedWebsiteCount: websites.filter((w) => w.status === 'ARCHIVED').length,
-		baseUrl: process.env.PUBLIC_BASE_URL || 'http://localhost:5173'
+		baseUrl: (process.env.PUBLIC_BASE_URL || 'http://localhost:5173').replace(/\/+$/, '')
 	};
 };
 
