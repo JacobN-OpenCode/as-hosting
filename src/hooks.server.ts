@@ -1,5 +1,4 @@
 import type { Handle } from '@sveltejs/kit';
-import { env } from '$env/dynamic/private';
 import { validateSession } from '$lib/server/auth/session';
 import { getUserById } from '$lib/server/services/user.service';
 import { SESSION_COOKIE_NAME } from '$lib/constants';
@@ -21,8 +20,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 	// login and dashboard belong on the club host.
 	const domain = buildDomainContext({
 		host,
-		hostingBaseUrl: env.PUBLIC_BASE_URL,
-		portalBaseUrl: env.PORTAL_BASE_URL
+		hostingBaseUrl: process.env.PUBLIC_BASE_URL,
+		portalBaseUrl: process.env.PORTAL_BASE_URL
 	});
 	if (domain.isHostingHost && domain.portalBaseUrl && isPortalOnlyPath(event.url.pathname)) {
 		return new Response(null, {
@@ -36,8 +35,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	// Opt-in legacy host redirect: set CANONICAL_HOST and LEGACY_HOSTS (comma
 	// separated) to 308 old hostnames to a new one, preserving path and query.
-	const canonicalHost = normalizeHost(env.CANONICAL_HOST || '');
-	const legacyHosts = env.LEGACY_HOSTS || '';
+	const canonicalHost = normalizeHost(process.env.CANONICAL_HOST || '');
+	const legacyHosts = process.env.LEGACY_HOSTS || '';
 	if (
 		canonicalHost &&
 		legacyHosts &&
