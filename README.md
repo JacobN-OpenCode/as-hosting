@@ -78,6 +78,7 @@ Open http://localhost:5173 to see the first-run setup.
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/as_hosting
 SESSION_SECRET=change-this-to-a-random-string
 PUBLIC_BASE_URL=http://localhost:5173
+PORTAL_BASE_URL=
 NODE_ENV=development
 PORT=5173
 
@@ -163,28 +164,29 @@ The overview combines four sources, and each card fails independently if its sou
 
 Users can link a GitHub username in Settings; their public GitHub profile (repos, followers, bio) is then shown on the dashboard. GitHub responses are cached for 2 minutes (org) and 5 minutes (user profiles) to stay inside the unauthenticated API rate limit; HCB for 2 minutes and Clubs API for 5 minutes. Forced refreshes are throttled to once every 10 seconds.
 
-## Moving from host.ashack.club to club.ashack.club
+## Hosting and portal domains (host.ashack.club and club.ashack.club)
 
-Assessment: the application is already host-agnostic. Hosted sites are served by relative path (`/<slug>/`), the new dashboards and integrations never assume a hostname, and `PUBLIC_BASE_URL` is the only place absolute site links come from. The move is therefore mostly DNS/proxy and configuration, with a few small side effects to expect:
+One app serves two hostnames:
 
-- **Logins**: session cookies are host-scoped, so everyone signs in again on the new host.
-- **Password-protected sites**: their access cookie is also host-scoped, so visitors re-enter the shared password once.
-- **Analytics**: existing rows keep the old `host` value; new visits record the new host.
-- **GitHub/Slack links**: anything hard-coded to `host.ashack.club` (deploy status links, Slack notifications, docs) should be updated via `PUBLIC_BASE_URL`.
+- **`host.ashack.club`** is the hosting home. Its `/` is always the public landing page (even if a session cookie exists), hosted sites live at `/<slug>/`, sections at `/<section>/`, and the landing page login button opens `https://club.ashack.club/login`. Portal-only routes (`/login`, `/setup`, `/dashboard`, `/websites`, `/settings`, `/auto-commits`, `/api/auth`, `/api/settings`, `/api/club`) visited on this host are 308-redirected to the club host with the path and query preserved.
+- **`club.ashack.club`** is the member and leader portal (login, dashboards, settings, account management, live club stats). Requests for a hosted site or section on this host 308-redirect to the same path on `host.ashack.club`.
 
-What is ready in code:
+Configuration:
 
-1. `CANONICAL_HOST=club.ashack.club` and `LEGACY_HOSTS=host.ashack.club` make `hooks.server.ts` answer any GET/HEAD on an old host with a 308 to `https://club.ashack.club<same path and query>`. Leave both blank to disable.
-2. The new domain can be tested on the same process before switching: DNS + proxy to the same app port, set `PUBLIC_BASE_URL=https://club.ashack.club`, restart, verify, then point/redirect the old host.
+```env
+# Hosting origin: hosted site URLs and the public home page
+PUBLIC_BASE_URL=https://host.ashack.club
+# Portal origin: login, dashboards and account pages
+PORTAL_BASE_URL=https://club.ashack.club
+```
 
-What still needs Jacob / production access (not done here):
+Both hostnames need DNS pointing at the server and a proxy/container domain mapping to port 5173. When `PORTAL_BASE_URL` is blank the split is disabled and the app behaves as a single-host deployment, which is the local development default. `CANONICAL_HOST` and `LEGACY_HOSTS` remain available as an optional extra 308 redirect for retired hostnames.
 
-1. Add DNS for `club.ashack.club` and point the proxy/container domain mapping at the same app port as `host.ashack.club`.
-2. Set `PUBLIC_BASE_URL=https://club.ashack.club` (plus `CANONICAL_HOST` and `LEGACY_HOSTS`) in the production runtime environment and restart the service.
-3. Keep `host.ashack.club` resolving and proxied until the redirect has been verified, then optionally keep it as a redirect and update any external links.
-4. If a Slack/GitHub OAuth or webhook integration later uses the hostname, add the new callback URL there too.
+Notes:
 
-No production DNS, environment or data changes were made while building this.
+- Session cookies are host-scoped, so users sign in on `club.ashack.club`; `host.ashack.club` stays public.
+- Shared-password site cookies are host-scoped to `host.ashack.club`.
+- Public site URLs, deployed-site links and notification links use `PUBLIC_BASE_URL`, so they keep pointing at `host.ashack.club`.
 
 ## Deploying Websites
 
@@ -363,7 +365,7 @@ pm2 save
 bash scripts/update.sh
 ```
 
-Only `.env` is read at build time by Vite. Everything the server reads at runtime (`DATABASE_URL`, `SESSION_SECRET`, `PUBLIC_BASE_URL`, `SLACK_BOT_TOKEN`, `GITHUB_STATUS_TOKEN`, `THUMBNAILS_ENABLED`, `ANALYTICS_ALERTS_ENABLED`) has to be in the process environment, so put it in the systemd unit or an `EnvironmentFile=`, not only in `.env`. The script warns when `NODE_ENV=production` is missing at runtime, because the site-access cookie only gets the `Secure` flag in production.
+Only `.env` is read at build time by Vite. Everything the server reads at runtime (`DATABASE_URL`, `SESSION_SECRET`, `PUBLIC_BASE_URL`, `PORTAL_BASE_URL`, `SLACK_BOT_TOKEN`, `GITHUB_STATUS_TOKEN`, `THUMBNAILS_ENABLED`, `ANALYTICS_ALERTS_ENABLED`) has to be in the process environment, so put it in the systemd unit or an `EnvironmentFile=`, not only in `.env`. The script warns when `NODE_ENV=production` is missing at runtime, because the site-access cookie only gets the `Secure` flag in production.
 
 ### Reverse Proxy (Caddy)
 

@@ -15,6 +15,7 @@ import {
 } from '$lib/server/hosting/site-access';
 import { readFile, stat } from 'node:fs/promises';
 import { join, normalize } from 'node:path';
+import { domainFromRequest } from '$lib/server/domain';
 
 const MIME_TYPES: Record<string, string> = {
 	'.html': 'text/html',
@@ -145,10 +146,22 @@ function gateHeaders(extra: Record<string, string> = {}): Record<string, string>
 async function handleSectionRequest(
 	slug: string,
 	subPath: string,
-	url: URL
+	url: URL,
+	redirectToHostBase: string | null = null
 ): Promise<Response | null> {
 	const group = await getGroupBySlug(slug);
 	if (!group) return null;
+
+	// Sections are hosted on the hosting host; send portal-host links there.
+	if (redirectToHostBase) {
+		return new Response(null, {
+			status: 308,
+			headers: {
+				Location: `${redirectToHostBase}${url.pathname}${url.search}`,
+				'Cache-Control': 'no-store'
+			}
+		});
+	}
 
 	const rest = subPath.replace(/\/+$/, '');
 
@@ -188,10 +201,21 @@ async function handleSectionRequest(
 
 export const GET: RequestHandler = async ({ params, url, request, cookies, getClientAddress }) => {
 	const { slug, subPath } = splitSlug(params.slug);
+	const domain = domainFromRequest(request, url);
+	const redirectToHost = domain.isPortalHost && domain.hostingBaseUrl ? domain.hostingBaseUrl : null;
 
 	const website = await getWebsiteBySlug(slug);
+	if (website && redirectToHost) {
+		return new Response(null, {
+			status: 308,
+			headers: {
+				Location: `${redirectToHost}${url.pathname}${url.search}`,
+				'Cache-Control': 'no-store'
+			}
+		});
+	}
 	if (!website) {
-		const section = await handleSectionRequest(slug, subPath, url);
+		const section = await handleSectionRequest(slug, subPath, url, redirectToHost);
 		if (section) return section;
 
 		throw error(404, 'Website not found');
@@ -334,8 +358,18 @@ export const GET: RequestHandler = async ({ params, url, request, cookies, getCl
  */
 export const POST: RequestHandler = async ({ params, url, request, cookies, getClientAddress }) => {
 	const { slug } = splitSlug(params.slug);
+	const domain = domainFromRequest(request, url);
 
 	const website = await getWebsiteBySlug(slug);
+	if (website && domain.isPortalHost && domain.hostingBaseUrl) {
+		return new Response(null, {
+			status: 308,
+			headers: {
+				Location: `${domain.hostingBaseUrl}${url.pathname}${url.search}`,
+				'Cache-Control': 'no-store'
+			}
+		});
+	}
 	if (!website || website.status !== 'ACTIVE') {
 		throw error(404, 'Website not found');
 	}

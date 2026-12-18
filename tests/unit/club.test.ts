@@ -10,7 +10,12 @@ import {
 	parseHcbOrganization,
 	parseClubApiClub
 } from '$lib/club';
-import { canonicalRedirectTarget, normalizeHost } from '$lib/domain';
+import {
+	canonicalRedirectTarget,
+	normalizeHost,
+	buildDomainContext,
+	isPortalOnlyPath
+} from '$lib/domain';
 
 describe('normalizeGithubUsername', () => {
 	it('accepts bare handles, @handles and profile URLs', () => {
@@ -255,6 +260,49 @@ describe('canonical host redirect', () => {
 				legacyHosts: 'host.ashack.club, as-hosting.dino.icu'
 			})
 		).toBe('https://club.ashack.club/dashboard?tab=1');
+	});
+
+	it('builds split hosting/portal domain contexts', () => {
+		const env = {
+			hostingBaseUrl: 'https://host.ashack.club/',
+			portalBaseUrl: 'https://club.ashack.club/'
+		};
+		const hosting = buildDomainContext({ host: 'host.ashack.club', ...env });
+		expect(hosting.splitHosts).toBe(true);
+		expect(hosting.isHostingHost).toBe(true);
+		expect(hosting.isPortalHost).toBe(false);
+		expect(hosting.hostingBaseUrl).toBe('https://host.ashack.club');
+		expect(hosting.portalBaseUrl).toBe('https://club.ashack.club');
+		expect(hosting.loginUrl).toBe('https://club.ashack.club/login');
+		expect(hosting.dashboardUrl).toBe('https://club.ashack.club/dashboard');
+
+		const portal = buildDomainContext({ host: 'club.ashack.club', ...env });
+		expect(portal.isPortalHost).toBe(true);
+		expect(portal.isHostingHost).toBe(false);
+		expect(portal.loginUrl).toBe('/login');
+
+		const dev = buildDomainContext({
+			host: 'localhost:5173',
+			hostingBaseUrl: 'http://localhost:5173',
+			portalBaseUrl: ''
+		});
+		expect(dev.splitHosts).toBe(false);
+		expect(dev.isHostingHost).toBe(false);
+		expect(dev.isPortalHost).toBe(false);
+		expect(dev.loginUrl).toBe('/login');
+	});
+
+	it('classifies portal-only routes', () => {
+		expect(isPortalOnlyPath('/login')).toBe(true);
+		expect(isPortalOnlyPath('/dashboard')).toBe(true);
+		expect(isPortalOnlyPath('/settings/people')).toBe(true);
+		expect(isPortalOnlyPath('/websites/new')).toBe(true);
+		expect(isPortalOnlyPath('/auto-commits')).toBe(true);
+		expect(isPortalOnlyPath('/api/club/overview')).toBe(true);
+		expect(isPortalOnlyPath('/api/analytics')).toBe(false);
+		expect(isPortalOnlyPath('/api/auto-commit')).toBe(false);
+		expect(isPortalOnlyPath('/')).toBe(false);
+		expect(isPortalOnlyPath('/archie-boba/')).toBe(false);
 	});
 
 	it('does nothing when disabled, already canonical or unknown host', () => {

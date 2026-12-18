@@ -93,7 +93,7 @@
 						<p class="mt-3 text-xs text-zinc-500">Created {timeAgo(site.createdAt)}</p>
 						<div class="mt-4 flex gap-2">
 							<a
-								href="/{site.slug}/"
+								href="{data.baseUrl}/{site.slug}/"
 								target="_blank"
 								rel="noopener noreferrer"
 								class="flex-1 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-center text-xs font-medium text-zinc-300 transition-colors hover:border-zinc-600 hover:text-white"

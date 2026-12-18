@@ -4,14 +4,38 @@ import { validateSession } from '$lib/server/auth/session';
 import { getUserById } from '$lib/server/services/user.service';
 import { SESSION_COOKIE_NAME } from '$lib/constants';
 import { runStartupRecovery } from '$lib/server/startup';
-import { canonicalRedirectTarget, normalizeHost } from '$lib/domain';
+import {
+	buildDomainContext,
+	canonicalRedirectTarget,
+	isPortalOnlyPath,
+	normalizeHost,
+	requestHostname
+} from '$lib/domain';
 
 runStartupRecovery().catch(console.error);
 
 export const handle: Handle = async ({ event, resolve }) => {
-	// Opt-in host move support: set CANONICAL_HOST and LEGACY_HOSTS (comma
-	// separated) to 308 old hostnames (e.g. host.ashack.club) to the new one,
-	// preserving the path and query. Disabled when either env var is empty.
+	const host = requestHostname(event.request.headers, event.url.host);
+
+	// Hosting host serves the public home page and sites; portal routes such as
+	// login and dashboard belong on the club host.
+	const domain = buildDomainContext({
+		host,
+		hostingBaseUrl: env.PUBLIC_BASE_URL,
+		portalBaseUrl: env.PORTAL_BASE_URL
+	});
+	if (domain.isHostingHost && domain.portalBaseUrl && isPortalOnlyPath(event.url.pathname)) {
+		return new Response(null, {
+			status: 308,
+			headers: {
+				Location: `${domain.portalBaseUrl}${event.url.pathname}${event.url.search}`,
+				'Cache-Control': 'no-store'
+			}
+		});
+	}
+
+	// Opt-in legacy host redirect: set CANONICAL_HOST and LEGACY_HOSTS (comma
+	// separated) to 308 old hostnames to a new one, preserving path and query.
 	const canonicalHost = normalizeHost(env.CANONICAL_HOST || '');
 	const legacyHosts = env.LEGACY_HOSTS || '';
 	if (
@@ -19,10 +43,6 @@ export const handle: Handle = async ({ event, resolve }) => {
 		legacyHosts &&
 		(event.request.method === 'GET' || event.request.method === 'HEAD')
 	) {
-		const host =
-			event.request.headers.get('x-forwarded-host') ||
-			event.request.headers.get('host') ||
-			event.url.host;
 		const target = canonicalRedirectTarget({
 			host,
 			pathname: event.url.pathname,

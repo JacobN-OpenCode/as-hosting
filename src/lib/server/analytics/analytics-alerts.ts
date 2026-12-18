@@ -42,7 +42,7 @@ function shouldSend(websiteId: string, kind: AlertKind, now: number): boolean {
 }
 
 function reportUrl(websiteId: string): string {
-	const base = env.PUBLIC_BASE_URL ?? 'http://localhost:5173';
+	const base = env.PORTAL_BASE_URL || env.PUBLIC_BASE_URL || 'http://localhost:5173';
 	return `${base.replace(/\/$/, '')}/websites/${websiteId}/analytics`;
 }
 

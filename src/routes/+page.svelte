@@ -50,7 +50,7 @@
 
 			<div class="mt-8 flex flex-wrap items-center gap-3">
 				<a
-					href="/login"
+					href={data.loginUrl}
 					class="rounded-lg bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition-transform hover:bg-emerald-400 focus-visible:ring-2 focus-visible:ring-emerald-400/60 focus-visible:outline-none active:translate-y-px"
 				>
 					Log in
@@ -223,7 +223,7 @@
 				Log in with your club account and ship something today.
 			</h2>
 			<a
-				href="/login"
+				href={data.loginUrl}
 				class="shrink-0 rounded-lg bg-emerald-500 px-6 py-3 text-sm font-semibold text-zinc-950 transition-transform hover:bg-emerald-400 focus-visible:ring-2 focus-visible:ring-emerald-400/60 focus-visible:outline-none active:translate-y-px"
 			>
 				Log in

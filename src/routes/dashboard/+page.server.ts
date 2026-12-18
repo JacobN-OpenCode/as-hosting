@@ -54,6 +54,6 @@ export const load: PageServerLoad = async ({ locals }) => {
 		overview,
 		myGithub,
 		githubUsername: fullUser?.githubUsername ?? null,
-		baseUrl: process.env.PUBLIC_BASE_URL || 'http://localhost:5173'
+		baseUrl: (process.env.PUBLIC_BASE_URL || 'http://localhost:5173').replace(/\/+$/, '')
 	};
 };
