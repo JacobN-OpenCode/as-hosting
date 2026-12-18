@@ -11,7 +11,12 @@ import {
 	index
 } from 'drizzle-orm/pg-core';
 
-export const userRoleEnum = pgEnum('user_role', ['MAIN_LEADER', 'CO_LEADER', 'AMBASSADOR']);
+export const userRoleEnum = pgEnum('user_role', [
+	'MAIN_LEADER',
+	'CO_LEADER',
+	'AMBASSADOR',
+	'MEMBER'
+]);
 export const ambassadorPermEnum = pgEnum('ambassador_permission', ['VIEWER', 'LEADER']);
 export const websiteStatusEnum = pgEnum('website_status', ['BUILDING', 'ACTIVE', 'ARCHIVED', 'FAILED']);
 export const siteVisibilityEnum = pgEnum('site_visibility', ['PUBLIC', 'UNLISTED', 'PASSWORD']);
@@ -20,6 +25,8 @@ export const users = pgTable('users', {
 	id: uuid('id').primaryKey().defaultRandom(),
 	name: varchar('name', { length: 255 }).notNull(),
 	slackId: varchar('slack_id', { length: 50 }).notNull(),
+	/** Optional GitHub login, used to show the member's own live GitHub stats. */
+	githubUsername: varchar('github_username', { length: 100 }),
 	role: userRoleEnum('role').notNull(),
 	ambassadorPermission: ambassadorPermEnum('ambassador_permission'),
 	passwordHash: text('password_hash'),

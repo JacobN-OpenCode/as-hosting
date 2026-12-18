@@ -78,6 +78,32 @@ export async function createAmbassador(
 	return user;
 }
 
+export async function createMember(
+	name: string,
+	slackId: string,
+	githubUsername?: string | null
+) {
+	const [user] = await db
+		.insert(users)
+		.values({
+			name,
+			slackId,
+			githubUsername: githubUsername || null,
+			role: 'MEMBER',
+			passwordConfigured: false
+		})
+		.returning();
+	return user;
+}
+
+/** Member-editable profile fields (never role or permissions). */
+export async function updateOwnGithubUsername(userId: string, githubUsername: string | null) {
+	await db
+		.update(users)
+		.set({ githubUsername, updatedAt: new Date() })
+		.where(eq(users.id, userId));
+}
+
 export async function updatePassword(userId: string, password: string) {
 	const passwordHash = await hashPassword(password);
 	await db
@@ -122,9 +148,11 @@ export async function getRoleStats() {
 	const allUsers = await db.select().from(users).where(eq(users.active, true));
 	const coLeaderCount = allUsers.filter((u) => u.role === 'CO_LEADER').length;
 	const ambassadorCount = allUsers.filter((u) => u.role === 'AMBASSADOR').length;
+	const memberCount = allUsers.filter((u) => u.role === 'MEMBER').length;
 	return {
 		total: allUsers.length,
 		coLeaderCount,
-		ambassadorCount
+		ambassadorCount,
+		memberCount
 	};
 }

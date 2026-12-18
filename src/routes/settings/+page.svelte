@@ -3,7 +3,7 @@
 	import { PRODUCT_NAME, CLUB_NAME } from '$lib/constants';
 	import { formatBytes } from '$lib/utils';
 
-	let { data, form } = $props<{ data: any; form?: { success?: boolean; message?: string } }>();
+	let { data, form } = $props<{ data: any; form?: { success?: boolean; message?: string; error?: string } }>();
 
 	let currentPassword = $state('');
 	let newPassword = $state('');
@@ -56,6 +56,8 @@
 				return 'bg-emerald-500/10 text-emerald-400 ring-emerald-500/20';
 			case 'AMBASSADOR':
 				return 'bg-blue-500/10 text-blue-400 ring-blue-500/20';
+			case 'MEMBER':
+				return 'bg-violet-500/10 text-violet-400 ring-violet-500/20';
 			default:
 				return 'bg-zinc-500/10 text-zinc-400 ring-zinc-500/20';
 		}
@@ -69,6 +71,8 @@
 				return 'Co-Leader';
 			case 'AMBASSADOR':
 				return `Ambassador (${data.profile?.ambassadorPermission ?? 'Viewer'})`;
+			case 'MEMBER':
+				return 'Member';
 			default:
 				return 'Unknown';
 		}
@@ -88,6 +92,11 @@
 	{#if form?.success}
 		<div class="rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-400">
 			{form.message}
+		</div>
+	{/if}
+	{#if form?.error}
+		<div class="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
+			{form.error}
 		</div>
 	{/if}
 
@@ -117,6 +126,28 @@
 						{roleLabel}
 					</span>
 				</div>
+			</div>
+
+			<div>
+				<span class="mb-1.5 block text-sm font-medium text-zinc-300">GitHub account</span>
+				<form method="POST" action="?/updateGithub" use:enhance class="flex flex-col gap-2 sm:flex-row">
+					<input
+						type="text"
+						name="githubUsername"
+						value={data.profile?.githubUsername ?? ''}
+						placeholder="e.g. octocat"
+						class="block w-full rounded-lg border border-zinc-700 bg-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 outline-none transition-colors focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+					/>
+					<button
+						type="submit"
+						class="shrink-0 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition-all hover:bg-emerald-500 active:scale-[0.98]"
+					>
+						Save
+					</button>
+				</form>
+				<p class="mt-1.5 text-xs text-zinc-500">
+					Shown with your live GitHub stats on the dashboard. Leave blank to unlink.
+				</p>
 			</div>
 		</div>
 	</section>

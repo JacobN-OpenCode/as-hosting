@@ -47,6 +47,14 @@
 			<h1 class="text-2xl font-bold tracking-tight text-white">Auto-Commits</h1>
 			<p class="mt-1 text-sm text-zinc-400">
 				OneDrive folders auto-committing to GitHub, controlled from here.
+				<a
+					href={data.publicUrl}
+					target="_blank"
+					rel="noopener noreferrer"
+					class="ml-1 text-emerald-400 hover:underline"
+				>
+					Open commit.ashack.club
+				</a>
 			</p>
 		</div>
 		<div class="flex items-center gap-3 text-sm">

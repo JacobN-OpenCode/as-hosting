@@ -14,7 +14,7 @@ export enum Permission {
 	AUTO_COMMITS = 'AUTO_COMMITS'
 }
 
-export type Role = 'MAIN_LEADER' | 'CO_LEADER' | 'AMBASSADOR';
+export type Role = 'MAIN_LEADER' | 'CO_LEADER' | 'AMBASSADOR' | 'MEMBER';
 export type AmbassadorPermission = 'VIEWER' | 'LEADER' | null;
 
 const ALL_PERMISSIONS = Object.values(Permission);
@@ -39,6 +39,9 @@ const AMBASSADOR_VIEWER_PERMISSIONS = [
 	Permission.VIEW_BUILD_LOGS
 ];
 
+/** Club members get read-only access to the member dashboard and club sites. */
+const MEMBER_PERMISSIONS = [Permission.VIEW_DASHBOARD, Permission.VIEW_WEBSITE];
+
 export function getPermissions(role: Role, ambassadorPermission?: AmbassadorPermission): Permission[] {
 	switch (role) {
 		case 'MAIN_LEADER':
@@ -50,6 +53,8 @@ export function getPermissions(role: Role, ambassadorPermission?: AmbassadorPerm
 				return AMBASSADOR_LEADER_PERMISSIONS;
 			}
 			return AMBASSADOR_VIEWER_PERMISSIONS;
+		case 'MEMBER':
+			return MEMBER_PERMISSIONS;
 	}
 }
 

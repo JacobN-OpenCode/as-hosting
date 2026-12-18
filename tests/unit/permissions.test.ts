@@ -34,4 +34,18 @@ describe('Permission system', () => {
 		expect(hasPermission('AMBASSADOR', Permission.CREATE_WEBSITE, 'VIEWER')).toBe(false);
 		expect(hasPermission('AMBASSADOR', Permission.EDIT_WEBSITE, 'VIEWER')).toBe(false);
 	});
+
+	it('member has read-only dashboard and website access', () => {
+		const perms = getPermissions('MEMBER');
+		expect(perms).toContain(Permission.VIEW_DASHBOARD);
+		expect(perms).toContain(Permission.VIEW_WEBSITE);
+		expect(perms).not.toContain(Permission.CREATE_WEBSITE);
+		expect(perms).not.toContain(Permission.EDIT_WEBSITE);
+		expect(perms).not.toContain(Permission.ARCHIVE_WEBSITE);
+		expect(perms).not.toContain(Permission.DELETE_WEBSITE);
+		expect(perms).not.toContain(Permission.MANAGE_CO_LEADERS);
+		expect(perms).not.toContain(Permission.MANAGE_AMBASSADORS);
+		expect(perms).not.toContain(Permission.AUTO_COMMITS);
+		expect(hasPermission('MEMBER', Permission.CREATE_WEBSITE)).toBe(false);
+	});
 });

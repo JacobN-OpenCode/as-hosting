@@ -4,15 +4,17 @@
 
 	let { data, form } = $props();
 
-	let activeTab = $state<'coLeaders' | 'ambassadors'>('coLeaders');
+	let activeTab = $state<'coLeaders' | 'ambassadors' | 'members'>('coLeaders');
 
 	let showAddCoLeader = $state(false);
 	let showAddAmbassador = $state(false);
+	let showAddMember = $state(false);
 	let removeTarget = $state<{ id: string; name: string } | null>(null);
 	let resetTarget = $state<{ id: string; name: string } | null>(null);
 
 	let addCoLeaderSubmitting = $state(false);
 	let addAmbassadorSubmitting = $state(false);
+	let addMemberSubmitting = $state(false);
 	let removeSubmitting = $state(false);
 	let resetSubmitting = $state(false);
 
@@ -20,6 +22,7 @@
 		if (form?.success) {
 			showAddCoLeader = false;
 			showAddAmbassador = false;
+			showAddMember = false;
 			removeTarget = null;
 			resetTarget = null;
 		}
@@ -36,7 +39,7 @@
 	<div class="flex items-center justify-between">
 		<div>
 			<h1 class="text-2xl font-bold tracking-tight text-white">People</h1>
-			<p class="mt-1 text-sm text-zinc-400">Manage co-leaders and ambassadors.</p>
+			<p class="mt-1 text-sm text-zinc-400">Manage leaders, ambassadors and club members.</p>
 		</div>
 	</div>
 
@@ -71,6 +74,16 @@
 			Ambassadors
 			<span class="ml-2 inline-flex items-center justify-center rounded-full bg-zinc-700 px-2 py-0.5 text-xs font-medium text-zinc-300">
 				{data.ambassadors.length}
+			</span>
+		</button>
+		<button
+			type="button"
+			onclick={() => (activeTab = 'members')}
+			class="flex-1 rounded-lg px-4 py-2.5 text-sm font-medium transition-all {activeTab === 'members' ? 'bg-zinc-800 text-white shadow-sm' : 'text-zinc-400 hover:text-zinc-200'}"
+		>
+			Members
+			<span class="ml-2 inline-flex items-center justify-center rounded-full bg-zinc-700 px-2 py-0.5 text-xs font-medium text-zinc-300">
+				{data.members.length}
 			</span>
 		</button>
 	</div>
@@ -216,7 +229,168 @@
 			</div>
 		</section>
 	{/if}
+
+	{#if activeTab === 'members'}
+		<section class="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-6">
+			<div class="flex items-center justify-between">
+				<div>
+					<h2 class="text-lg font-semibold text-white">Members</h2>
+					<p class="mt-1 text-sm text-zinc-400">
+						Club accounts with read-only access to the member dashboard and hosted sites.
+					</p>
+				</div>
+				<button
+					type="button"
+					onclick={() => (showAddMember = true)}
+					class="flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-emerald-600/20 transition-all hover:bg-emerald-500 hover:shadow-emerald-500/30 active:scale-[0.98]"
+				>
+					<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+						<path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+					</svg>
+					Add member
+				</button>
+			</div>
+
+			<div class="mt-6 space-y-3">
+				{#if data.members.length === 0}
+					<div class="rounded-xl border border-dashed border-zinc-700 px-6 py-12 text-center">
+						<p class="text-sm text-zinc-400">No members yet.</p>
+						<p class="mt-1 text-xs text-zinc-600">Add a member so they can sign in and see the club dashboard.</p>
+					</div>
+				{:else}
+					{#each data.members as member (member.id)}
+						<div class="flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-800/50 p-4 transition-colors hover:border-zinc-700">
+							<div class="flex items-center gap-4">
+								<div class="flex h-10 w-10 items-center justify-center rounded-full bg-violet-500/10 text-sm font-bold text-violet-400">
+									{member.name.charAt(0).toUpperCase()}
+								</div>
+								<div>
+									<p class="text-sm font-medium text-white">{member.name}</p>
+									<div class="mt-0.5 flex flex-wrap items-center gap-2">
+										<p class="font-mono text-xs text-zinc-500">{member.slackId}</p>
+										{#if member.githubUsername}
+											<span class="font-mono text-xs text-zinc-500">@{member.githubUsername}</span>
+										{/if}
+										<span class="inline-flex items-center rounded-full bg-violet-500/10 px-2 py-0.5 text-[10px] font-medium text-violet-400 ring-1 ring-inset ring-violet-500/20">
+											Member
+										</span>
+									</div>
+								</div>
+							</div>
+							<div class="flex items-center gap-2">
+								<button
+									type="button"
+									onclick={() => (resetTarget = { id: member.id, name: member.name })}
+									class="rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-400 transition-colors hover:bg-zinc-700 hover:text-zinc-200"
+								>
+									Reset password
+								</button>
+								<button
+									type="button"
+									onclick={() => (removeTarget = { id: member.id, name: member.name })}
+									class="rounded-lg px-3 py-1.5 text-xs font-medium text-red-400 transition-colors hover:bg-red-500/10 hover:text-red-300"
+								>
+									Remove
+								</button>
+							</div>
+						</div>
+					{/each}
+				{/if}
+			</div>
+		</section>
+	{/if}
 </div>
+
+{#if showAddMember}
+	<div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
+		<div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick={() => (showAddMember = false)} onkeydown={(e) => { if (e.key === 'Escape') showAddMember = false; }}></div>
+		<div class="relative w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl">
+			<div class="flex items-center justify-between">
+				<h3 class="text-lg font-semibold text-white">Add member</h3>
+				<button type="button" aria-label="Close" onclick={() => (showAddMember = false)} class="rounded-lg p-1 text-zinc-400 transition-colors hover:text-zinc-200">
+					<svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+						<path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+					</svg>
+				</button>
+			</div>
+
+			<form
+				method="POST"
+				action="?/addMember"
+				use:enhance={() => {
+					addMemberSubmitting = true;
+					return async ({ update }) => {
+						await update();
+						addMemberSubmitting = false;
+					};
+				}}
+				class="mt-6 space-y-4"
+			>
+				<div>
+					<label for="member-name" class="mb-1.5 block text-sm font-medium text-zinc-300">Name</label>
+					<input
+						id="member-name"
+						type="text"
+						name="name"
+						required
+						placeholder="e.g. Alex Taylor"
+						class="block w-full rounded-lg border border-zinc-700 bg-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 outline-none transition-colors focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+					/>
+				</div>
+
+				<div>
+					<label for="member-slack" class="mb-1.5 block text-sm font-medium text-zinc-300">Slack ID</label>
+					<input
+						id="member-slack"
+						type="text"
+						name="slackId"
+						required
+						placeholder="e.g. U01ABC123"
+						class="block w-full rounded-lg border border-zinc-700 bg-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 outline-none transition-colors focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+					/>
+				</div>
+
+				<div>
+					<label for="member-github" class="mb-1.5 block text-sm font-medium text-zinc-300">GitHub username <span class="font-normal text-zinc-500">(optional)</span></label>
+					<input
+						id="member-github"
+						type="text"
+						name="githubUsername"
+						placeholder="e.g. octocat"
+						class="block w-full rounded-lg border border-zinc-700 bg-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 outline-none transition-colors focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+					/>
+					<p class="mt-1.5 text-xs text-zinc-500">Used for their live GitHub stats on the member dashboard.</p>
+				</div>
+
+				<div class="flex items-center justify-end gap-3 pt-2">
+					<button
+						type="button"
+						onclick={() => (showAddMember = false)}
+						class="rounded-lg px-4 py-2 text-sm font-medium text-zinc-400 transition-colors hover:text-zinc-200"
+					>
+						Cancel
+					</button>
+					<button
+						type="submit"
+						disabled={addMemberSubmitting}
+						class="flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-emerald-600/20 transition-all hover:bg-emerald-500 hover:shadow-emerald-500/30 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
+					>
+						{#if addMemberSubmitting}
+							<svg class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
+								<circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+								<path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+							</svg>
+							Adding...
+						{:else}
+							Add member
+						{/if}
+					</button>
+				</div>
+			</form>
+		</div>
+	</div>
+{/if}
 
 {#if showAddCoLeader}
 	<div class="fixed inset-0 z-50 flex items-center justify-center p-4">

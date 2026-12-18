@@ -3,18 +3,28 @@ import type { PageServerLoad } from './$types';
 import { getAllWebsites, getStorageStats } from '$lib/server/services/website.service';
 import { getAnalyticsSummaries } from '$lib/server/services/analytics.service';
 import { getAuditLogs } from '$lib/server/services/audit.service';
-import { getRoleStats } from '$lib/server/services/user.service';
+import { getRoleStats, getUserById } from '$lib/server/services/user.service';
+import { getClubOverview } from '$lib/server/services/club-overview.service';
+import { getGithubUserStats } from '$lib/server/integrations/github';
 import { formatBytes } from '$lib/utils';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	if (!locals.user) throw redirect(302, '/login');
 
-	const [websites, storageStats, auditLogs, roleStats] = await Promise.all([
+	const isMember = locals.user.role === 'MEMBER';
+
+	const [websites, storageStats, auditLogs, roleStats, overview, fullUser] = await Promise.all([
 		getAllWebsites(),
 		getStorageStats(),
-		getAuditLogs(10),
-		getRoleStats()
+		isMember ? Promise.resolve([]) : getAuditLogs(10).catch(() => []),
+		getRoleStats(),
+		getClubOverview(),
+		getUserById(locals.user.id)
 	]);
+
+	const myGithub = fullUser?.githubUsername
+		? await getGithubUserStats(fullUser.githubUsername).catch(() => null)
+		: null;
 
 	const analytics = await getAnalyticsSummaries(
 		websites.map((website) => website.id),
@@ -29,6 +39,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const archivedCount = websites.filter((w) => w.status === 'ARCHIVED').length;
 
 	return {
+		isMember,
 		websites,
 		analytics,
 		stats: {
@@ -40,6 +51,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 		},
 		auditLogs,
 		roleStats,
+		overview,
+		myGithub,
+		githubUsername: fullUser?.githubUsername ?? null,
 		baseUrl: process.env.PUBLIC_BASE_URL || 'http://localhost:5173'
 	};
 };

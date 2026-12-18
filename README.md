@@ -8,7 +8,9 @@ AS Hosting is a management platform for Ashford School Hack Club with a public s
 
 ### Features
 
-- **User Management**: Main leader, co-leaders, and ambassadors with role-based permissions
+- **User Management**: Main leader, co-leaders, ambassadors and read-only members with role-based permissions
+- **Member and leader dashboards**: Live GitHub organisation stats, HCB balance, Clubs API data and Auto-Commit links, with each member's own linked GitHub stats
+- **Opt-in host move**: `CANONICAL_HOST` + `LEGACY_HOSTS` 308-redirect an old hostname to the new one with paths preserved
 - **Website Hosting**: Deploy static sites from public Git repositories
 - **Public URLs**: Hosted sites are publicly accessible at `/<slug>/`
 - **Archive/Relaunch**: Stop serving without deleting, restore when needed
@@ -94,6 +96,19 @@ THUMBNAILS_ENABLED=true
 
 # Optional: Slack alerts for spikes, 404s and silent sites
 ANALYTICS_ALERTS_ENABLED=true
+
+# Optional: club dashboard integrations (see .env.example for all options)
+GITHUB_ORG=ashackclub
+GITHUB_STATS_TOKEN=
+HCB_ORG_SLUG=ashford-school-hack-club
+CLUB_API_URL=https://clubapi.hackclub.com
+CLUB_API_NAME=Ashford School Hack Club
+CLUB_API_KEY=
+AUTO_COMMIT_PUBLIC_URL=https://commit.ashack.club
+
+# Optional: old host redirect (disabled when blank)
+CANONICAL_HOST=
+LEGACY_HOSTS=
 ```
 
 After changing the schema, run `npm run db:push`. For deploy screenshots, run `npx playwright install chromium` once on the server; without it deploys still succeed and the preview card stays empty.
@@ -122,6 +137,54 @@ When you first open AS Hosting with an empty database:
 3. Enter name, Slack ID, and permission level:
    - **Viewer**: Can view dashboard and websites
    - **Leader-equivalent**: Can also deploy and manage websites
+
+### Members
+
+1. Go to Settings → People → Members
+2. Click "+ Add member" and enter their name, Slack ID and optional GitHub username
+3. They select their name on the login screen and create their own password on first login
+
+Members get the read-only **member dashboard** (`/dashboard`): live club GitHub stats, the HCB balance, Clubs platform data, Auto-Commit links and their own linked GitHub profile. They can browse hosted sites and club stats but cannot create, edit, archive or delete sites, see the audit log, or manage people. Members can link or change their GitHub username themselves in **Settings**.
+
+After pulling this change on an existing database, run `npm run db:push` once to add the `MEMBER` role value and the `users.github_username` column.
+
+## Member and leader dashboards
+
+Every signed-in account lands on `/dashboard`. Leaders and ambassadors keep the existing management dashboard, now with a **Live club overview** panel; members get the focused member dashboard. Both panels read from the same server-side overview and poll `/api/club/overview` every 60 seconds while the tab is visible, with a manual refresh button.
+
+The overview combines four sources, and each card fails independently if its source is down or unconfigured:
+
+| Source | What it shows | Configuration |
+| --- | --- | --- |
+| GitHub | Org repos, stars, public members, languages, top repos, recent commits from public push events | `GITHUB_ORG` (default `ashackclub`), optional `GITHUB_STATS_TOKEN` for a higher rate limit. Falls back to `GITHUB_STATUS_TOKEN`. |
+| HCB | Current balance, total raised, incoming balance and fees from the public HCB API v3 | `HCB_ORG_SLUG` (default `ashford-school-hack-club`). The org needs Transparency Mode on. `HCB_API_BASE` and `HCB_CURRENCY` can be overridden. |
+| Clubs API | Club name, status, members, ships, meeting details and profile link from `clubapi.hackclub.com` | `CLUB_API_NAME` (default the club name), optional `CLUB_API_KEY` (sent raw in `Authorization`), `CLUBS_PLATFORM_URL` fallback link. |
+| Auto-Commit | Links to the public Auto-Commit site and the internal control page for leaders | `AUTO_COMMIT_PUBLIC_URL` (default `https://commit.ashack.club`). |
+
+Users can link a GitHub username in Settings; their public GitHub profile (repos, followers, bio) is then shown on the dashboard. GitHub responses are cached for 2 minutes (org) and 5 minutes (user profiles) to stay inside the unauthenticated API rate limit; HCB for 2 minutes and Clubs API for 5 minutes. Forced refreshes are throttled to once every 10 seconds.
+
+## Moving from host.ashack.club to club.ashack.club
+
+Assessment: the application is already host-agnostic. Hosted sites are served by relative path (`/<slug>/`), the new dashboards and integrations never assume a hostname, and `PUBLIC_BASE_URL` is the only place absolute site links come from. The move is therefore mostly DNS/proxy and configuration, with a few small side effects to expect:
+
+- **Logins**: session cookies are host-scoped, so everyone signs in again on the new host.
+- **Password-protected sites**: their access cookie is also host-scoped, so visitors re-enter the shared password once.
+- **Analytics**: existing rows keep the old `host` value; new visits record the new host.
+- **GitHub/Slack links**: anything hard-coded to `host.ashack.club` (deploy status links, Slack notifications, docs) should be updated via `PUBLIC_BASE_URL`.
+
+What is ready in code:
+
+1. `CANONICAL_HOST=club.ashack.club` and `LEGACY_HOSTS=host.ashack.club` make `hooks.server.ts` answer any GET/HEAD on an old host with a 308 to `https://club.ashack.club<same path and query>`. Leave both blank to disable.
+2. The new domain can be tested on the same process before switching: DNS + proxy to the same app port, set `PUBLIC_BASE_URL=https://club.ashack.club`, restart, verify, then point/redirect the old host.
+
+What still needs Jacob / production access (not done here):
+
+1. Add DNS for `club.ashack.club` and point the proxy/container domain mapping at the same app port as `host.ashack.club`.
+2. Set `PUBLIC_BASE_URL=https://club.ashack.club` (plus `CANONICAL_HOST` and `LEGACY_HOSTS`) in the production runtime environment and restart the service.
+3. Keep `host.ashack.club` resolving and proxied until the redirect has been verified, then optionally keep it as a redirect and update any external links.
+4. If a Slack/GitHub OAuth or webhook integration later uses the hostname, add the new callback URL there too.
+
+No production DNS, environment or data changes were made while building this.
 
 ## Deploying Websites
 
@@ -385,6 +448,7 @@ Add to crontab:
 - `GET /websites/<id>/analytics/live` - Live visitor snapshot for the last five minutes
 - `GET /websites/<id>/thumbnail` - Deploy screenshot (requires `VIEW_WEBSITE`)
 - `POST /<slug>/` - Password submission for password-protected sites (the only accepted write to the serve route)
+- `GET /api/club/overview` - Signed-in live club overview (GitHub, HCB, Clubs API and the user's GitHub stats)
 - `GET /stats` - Public aggregate pageviews across public sites
 - `GET /privacy` - Public analytics privacy explainer
 - `GET /<section>/` - Section index page (public sites only)

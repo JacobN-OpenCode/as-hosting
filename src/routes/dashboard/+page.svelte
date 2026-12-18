@@ -2,6 +2,8 @@
 	import { formatDate, timeAgo, formatBytes } from '$lib/utils';
 	import { Permission } from '$lib/permissions';
 	import { PRODUCT_NAME } from '$lib/constants';
+	import ClubOverviewLive from '$lib/components/ClubOverviewLive.svelte';
+	import MemberDashboard from '$lib/components/MemberDashboard.svelte';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -54,6 +56,9 @@
 	<title>Dashboard — {PRODUCT_NAME}</title>
 </svelte:head>
 
+{#if data.isMember}
+	<MemberDashboard {data} />
+{:else}
 <div class="space-y-8">
 	<div>
 		<h1 class="text-2xl font-bold tracking-tight text-white">
@@ -115,6 +120,13 @@
 			<p class="mt-1 text-xs text-zinc-500">pageviews, last 7 days</p>
 		</div>
 	</div>
+
+	<ClubOverviewLive
+		initialOverview={data.overview}
+		initialMyGithub={data.myGithub}
+		githubUsername={data.githubUsername}
+		showInternal={true}
+	/>
 
 	<div class="flex items-center justify-between">
 		<div>
@@ -275,3 +287,4 @@
 		</div>
 	{/if}
 </div>
+{/if}

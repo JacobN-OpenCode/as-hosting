@@ -3,12 +3,14 @@ import type { PageServerLoad, Actions } from './$types';
 import {
 	createCoLeader,
 	createAmbassador,
+	createMember,
 	deactivateUser,
 	resetPassword,
 	getUserById,
 	getAllActiveUsers,
 	getCoLeaderCount
 } from '$lib/server/services/user.service';
+import { normalizeGithubUsername } from '$lib/club';
 import { logAudit, AuditAction } from '$lib/server/services/audit.service';
 import { createSlackNotifier, notifyNewPersonAdded } from '$lib/server/slack/notifier';
 import { hasPermission, Permission } from '$lib/permissions';
@@ -30,10 +32,12 @@ export const load: PageServerLoad = async ({ locals }) => {
 
 	const coLeaders = allUsers.filter((u) => u.role === 'CO_LEADER');
 	const ambassadors = allUsers.filter((u) => u.role === 'AMBASSADOR');
+	const members = allUsers.filter((u) => u.role === 'MEMBER');
 
 	return {
 		coLeaders,
 		ambassadors,
+		members,
 		coLeaderCount,
 		maxCoLeaders: 2
 	};
@@ -126,6 +130,52 @@ export const actions: Actions = {
 		} catch {}
 
 		return { success: true, message: `${name} has been added as an ambassador.` };
+	},
+
+	addMember: async ({ request, locals }) => {
+		if (!locals.user) return fail(401, { error: 'Not authenticated' });
+		if (
+			!hasPermission(
+				locals.user.role,
+				Permission.MANAGE_AMBASSADORS,
+				locals.user.ambassadorPermission
+			)
+		) {
+			return fail(403, { error: 'Permission denied' });
+		}
+
+		const formData = await request.formData();
+		const name = (formData.get('name') as string)?.trim();
+		const slackId = (formData.get('slackId') as string)?.trim();
+		const rawGithub = formData.get('githubUsername');
+		const githubUsername = normalizeGithubUsername(rawGithub);
+
+		if (!name) return fail(400, { error: 'Name is required' });
+		if (!slackId) return fail(400, { error: 'Slack ID is required' });
+		if (githubUsername === false) {
+			return fail(400, { error: 'GitHub username looks invalid' });
+		}
+
+		const existing = await getAllActiveUsers();
+		if (existing.some((u) => u.name.toLowerCase() === name.toLowerCase())) {
+			return fail(400, { error: 'Someone with that name already exists' });
+		}
+
+		const member = await createMember(name, slackId, githubUsername);
+		await logAudit(locals.user.id, AuditAction.USER_CREATED, `Added ${name} as member`);
+
+		try {
+			const notifier = createSlackNotifier();
+			const fullUser = await getUserById(locals.user.id);
+			if (fullUser) {
+				await notifyNewPersonAdded(notifier, slackId, fullUser.name, name, 'member');
+			}
+		} catch {}
+
+		return {
+			success: true,
+			message: `${member.name} has been added as a member. They can now select their name on the login screen and create their password.`
+		};
 	},
 
 	removeUser: async ({ request, locals }) => {

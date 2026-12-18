@@ -10,6 +10,7 @@ import { db } from '$lib/server/db';
 import { websites } from '$lib/server/db/schema';
 import { desc, eq } from 'drizzle-orm';
 import { logAudit, AuditAction } from '$lib/server/services/audit.service';
+import { autoCommitPublicUrl } from '$lib/server/services/club-overview.service';
 
 function requireLeader(locals: App.Locals) {
 	if (!locals.user) throw redirect(302, '/login');
@@ -40,6 +41,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 
 	return {
 		serviceUrl: autoCommitUrl(),
+		publicUrl: autoCommitPublicUrl(),
 		serviceOk: ok,
 		serviceError: error ?? null,
 		folders: state?.folders ?? [],

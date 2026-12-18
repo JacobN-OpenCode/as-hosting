@@ -4,9 +4,10 @@ declare global {
 			user?: {
 				id: string;
 				name: string;
-				role: 'MAIN_LEADER' | 'CO_LEADER' | 'AMBASSADOR';
+				role: 'MAIN_LEADER' | 'CO_LEADER' | 'AMBASSADOR' | 'MEMBER';
 				ambassadorPermission: 'VIEWER' | 'LEADER' | null;
 				slackNotificationsEnabled: boolean;
+				githubUsername?: string | null;
 			};
 		}
 		interface PageData {}

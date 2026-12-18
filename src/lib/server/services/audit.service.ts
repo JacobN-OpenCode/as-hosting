@@ -4,6 +4,7 @@ import { auditLogs, users } from '../db/schema';
 
 export const AuditAction = {
 	USER_CREATED: 'user.created',
+	USER_UPDATED: 'user.updated',
 	USER_DEACTIVATED: 'user.deactivated',
 	USER_PASSWORD_RESET: 'user.password_reset',
 	USER_PASSWORD_CHANGED: 'user.password_changed',
